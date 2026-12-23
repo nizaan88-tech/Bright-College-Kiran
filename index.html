@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Bright College - Firebase</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Noto Sans Tamil','sans-serif']}}}}</script>
+<style>
+body{font-family:'Noto Sans Tamil',sans-serif;background:#f8fafc;color:#0f172a}
+.nav-item-active{background:linear-gradient(135deg,#4f46e5,#3730a3);color:#fff;box-shadow:0 8px 20px -6px rgba(79,70,229,.5)}
+.nav-item-inactive{color:#475569}.nav-item-inactive:hover{background:#f1f5f9;color:#0f172a}
+.card-hover{transition:transform .2s,box-shadow .2s}.card-hover:hover{transform:translateY(-2px);box-shadow:0 12px 24px -8px rgba(15,23,42,.08)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}.animate-fade-in{animation:fadeIn .25s ease-out forwards}
+#toast{transition:transform .3s cubic-bezier(.16,1,.3,1),opacity .3s}
+@media print{body{background:#fff!important}.no-print{display:none!important}#print-area{display:block!important;width:100%!important}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #334155;padding:8px 10px}th{background:#f1f5f9}}
+#print-area{display:none}
+.spinner{width:28px;height:28px;border:3px solid #e0e7ff;border-top-color:#4f46e5;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<div id="loading-overlay" class="no-print fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm">
+  <div class="bg-white rounded-2xl px-8 py-6 shadow-2xl flex flex-col items-center gap-3">
+    <div class="spinner"></div>
+    <p id="loading-text" class="text-sm font-semibold text-slate-700">ஏற்றுகிறது...</p>
+  </div>
+</div>
+
+<div id="toast" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 pointer-events-none bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-medium">
+  <span id="toast-icon" class="text-emerald-400 text-lg">✓</span>
+  <span id="toast-msg">செய்தி</span>
+</div>
+
+<div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+  <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-fade-in">
+    <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl mb-4">⚠️</div>
+    <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-1.5">உறுதிப்படுத்தல்</h3>
+    <p id="modal-desc" class="text-slate-600 text-sm mb-6">தொடர விரும்புகிறீர்களா?</p>
+    <div class="flex justify-end gap-3">
+      <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">இரத்து</button>
+      <button id="modal-confirm-btn" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">தொடரவும்</button>
+    </div>
+  </div>
+</div>
+<div id="print-area" class="p-6"></div>
+
+<!-- LOGIN -->
+<div id="login-screen" class="no-print flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+  <div class="w-full max-w-5xl grid md:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden">
+    <div class="md:col-span-6 bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-8 lg:p-10 flex flex-col justify-between relative overflow-hidden">
+      <div class="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-indigo-400/20 blur-3xl"></div>
+      <div class="relative z-10">
+        <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-semibold mb-6 border border-white/20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Firebase Connected
+        </div>
+        <h1 class="text-3xl lg:text-4xl font-extrabold leading-tight mb-3">Bright College</h1>
+        <p class="text-indigo-100 text-sm leading-relaxed">Batch, பாடம், ஆசிரியர், மாணவர், வரவு, பரீட்சை, கட்டணம் — Firebase Auth &amp; Firestore.</p>
+      </div>
+      <div class="relative z-10 bg-slate-900/35 backdrop-blur-md rounded-2xl p-4 border border-white/15 mt-8">
+        <p class="text-[11px] font-bold text-indigo-200 uppercase tracking-wider mb-2">பதிவு குறிப்பு</p>
+        <p class="text-xs text-indigo-100 leading-relaxed">அனைவரும் <strong>மாணவர்</strong> ஆகவே பதிவு செய்வார்கள். முதல் Admin உட்பட பங்கு மாற்றம் Firebase/Firestore-ல் செய்யப்படும்; அதன் பிறகு App மூலம் Admin மற்றவர்களுக்கு role வழங்கலாம்.</p>
+      </div>
+    </div>
+    <div class="md:col-span-6 p-8 lg:p-12 flex flex-col justify-center bg-white">
+      <div class="mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl mb-4 border border-indigo-100">🎓</div>
+        <h2 id="auth-panel-title" class="text-2xl font-extrabold text-slate-900">உள்நுழைக</h2>
+        <p id="auth-panel-sub" class="text-slate-500 text-sm mt-1">Firebase Auth மூலம் உள்நுழையவும்</p>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">யூசர் நேம்</label>
+          <input id="login-username" type="text" required placeholder="username" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 text-sm"/>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">பாஸ்வேர்ட்</label>
+          <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 text-sm"/>
+        </div>
+        <div id="login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-xl"></div>
+        <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/25 text-sm">உள்நுழை</button>
+      </form>
+
+      <!-- STUDENT REGISTER (always student role) -->
+      <form id="register-form" onsubmit="handleStudentRegister(event)" class="hidden space-y-3">
+        <p class="text-xs text-slate-600 bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-2">பதிவு செய்தவுடன் நீங்கள் <strong>மாணவர்</strong> ஆகச் சேர்க்கப்படுவீர்கள். பங்கு மாற்றம் Admin மட்டுமே செய்வார்.</p>
+        <input id="reg-name" type="text" required placeholder="முழுப் பெயர்" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none"/>
+        <input id="reg-username" type="text" required placeholder="யூசர் நேம்" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none"/>
+        <input id="reg-password" type="password" required minlength="6" placeholder="பாஸ்வேர்ட் (min 6)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none"/>
+        <div id="register-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-xl"></div>
+        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm">மாணவராகப் பதிவு செய்</button>
+      </form>
+
+      <div class="mt-5 flex flex-wrap gap-3 text-xs font-bold">
+        <button type="button" id="btn-show-login" onclick="showAuthPanel('login')" class="text-indigo-600 hover:text-indigo-800">உள்நுழை</button>
+        <span class="text-slate-300">|</span>
+        <button type="button" id="btn-show-register" onclick="showAuthPanel('register')" class="text-indigo-600 hover:text-indigo-800">மாணவர் பதிவு</button>
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-1 text-xs text-slate-400">
+        <div class="flex justify-between">
+          <span>SaaS • Firebase</span>
+          <span id="login-sys-date"></span>
+        </div>
+        <p class="text-center text-slate-500 font-medium pt-2">App designed by M.Nishanthan</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="app-shell" class="no-print hidden flex-1 flex min-h-screen bg-slate-50">
+  <aside class="hidden lg:flex lg:flex-col w-68 bg-white border-r border-slate-200/80 shrink-0 sticky top-0 h-screen">
+    <div class="p-6 border-b border-slate-100">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white flex items-center justify-center text-xl shadow-md">🎓</div>
+        <div>
+          <h1 class="font-extrabold text-slate-900 text-sm leading-tight">Bright College</h1>
+          <p class="text-[11px] font-medium text-indigo-600">Firebase Portal</p>
+        </div>
+      </div>
+    </div>
+    <nav id="sidebar-nav" class="flex-1 p-4 space-y-1.5 overflow-y-auto"></nav>
+    <div class="p-4 border-t border-slate-100 bg-slate-50/70">
+      <div class="flex items-center gap-3 mb-3">
+        <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm"></div>
+        <div class="min-w-0">
+          <div id="sidebar-user-name" class="text-sm font-bold text-slate-900 truncate"></div>
+          <div id="sidebar-user-role" class="text-[11px] text-slate-500 truncate"></div>
+        </div>
+      </div>
+      <button onclick="logout()" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-rose-50 hover:text-rose-700 text-slate-700 border border-slate-200 text-xs font-bold">வெளியேறு</button>
+      <p class="text-center text-[10px] text-slate-400 mt-3 font-medium">App designed by M.Nishanthan</p>
+    </div>
+  </aside>
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+      <div class="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileDrawer()" class="lg:hidden p-2 rounded-xl bg-slate-100 text-slate-700">☰</button>
+          <div class="min-w-0">
+            <h2 id="topbar-title" class="font-extrabold text-slate-900 text-base sm:text-lg truncate">முகப்பு</h2>
+            <p id="topbar-subtitle" class="text-xs text-slate-500 truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span id="sys-date-badge" class="hidden xl:inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"></span>
+          <span id="role-badge" class="hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+          <button onclick="logout()" class="lg:hidden px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">வெளியேறு</button>
+        </div>
+      </div>
+    </header>
+    <div id="mobile-drawer" class="hidden lg:hidden fixed inset-0 z-40">
+      <div onclick="toggleMobileDrawer()" class="absolute inset-0 bg-slate-900/50"></div>
+      <div class="relative w-72 max-w-[82vw] bg-white h-full shadow-2xl flex flex-col">
+        <div class="p-5 border-b flex items-center justify-between">
+          <span class="font-extrabold text-slate-900 text-sm">Bright College</span>
+          <button onclick="toggleMobileDrawer()" class="p-1.5 text-slate-500">✕</button>
+        </div>
+        <nav id="mobile-nav" class="flex-1 p-4 space-y-1.5 overflow-y-auto"></nav>
+        <div class="p-4 border-t"><button onclick="logout()" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">வெளியேறு</button></div>
+      </div>
+    </div>
+    <main id="dashboard-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-fade-in"></main>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD_LaxiGDbK1irLv9iEAqCcGS0ONgsgrkc",
+  authDomain: "tution-hub-app.firebaseapp.com",
+  projectId: "tution-hub-app",
+  storageBucket: "tution-hub-app.firebasestorage.app",
+  messagingSenderId: "518906324946",
+  appId: "1:518906324946:web:012449fdae305c7b378a0b",
+  measurementId: "G-7P90PRG7J8"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const secondaryApp = initializeApp(firebaseConfig, 'Secondary');
+const secondaryAuth = getAuth(secondaryApp);
+const EMAIL_DOMAIN = '@tution-hub.app';
+const toEmail = (u) => String(u).trim().toLowerCase() + EMAIL_DOMAIN;
+
+let state = {
+  currentUser: null, activeTab: '',
+  batches: [], subjects: [], teachers: [], students: [], allUsers: [],
+  payments: [], enrollments: [], exams: [], examMarks: {},
+  attendance: {}, holidays: [], announcements: [],
+  teacherSelectedBatch: '', teacherSelectedSubject: '',
+  teacherAttendanceDate: new Date().toISOString().split('T')[0],
+  teacherSelectedExamId: '',
+  studentExamFilter: 'அனைத்தும்',
+  adminBatchFilter: 'அனைத்தும்',
+  adminFeeBatchFilter: 'அனைத்தும்',
+  adminFeeMonthFilter: toMonthKey(new Date())
+};
+window.state = state;
+
+function toMonthKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function formatTamilMonth(mk){ const [y,m]=String(mk).split('-').map(Number); if(!y||!m) return mk; return new Date(y,m-1,1).toLocaleDateString('ta-LK',{year:'numeric',month:'long'}); }
+function formatSystemDateBadge(d=new Date()){ return 'கணினி திகதி: '+d.toLocaleDateString('ta-LK',{year:'numeric',month:'short',day:'numeric'}); }
+function getRolling12Months(payments=[]){
+  const keys=new Set(); const now=new Date(); const ck=toMonthKey(now);
+  for(let o=-11;o<=0;o++) keys.add(toMonthKey(new Date(now.getFullYear(),now.getMonth()+o,1)));
+  payments.forEach(p=>{ if(p?.month) keys.add(p.month); });
+  return Array.from(keys).sort((a,b)=>b.localeCompare(a)).map(v=>({value:v,label:formatTamilMonth(v),isCurrent:v===ck}));
+}
+function getStudentFeeWindow(){
+  const now=new Date(); const ck=toMonthKey(now);
+  return [0,-1,-2,-3].map(o=>{ const d=new Date(now.getFullYear(),now.getMonth()+o,1); const v=toMonthKey(d); return {value:v,label:formatTamilMonth(v),isCurrent:v===ck}; });
+}
+function showLoading(t='ஏற்றுகிறது...'){ document.getElementById('loading-text').textContent=t; const e=document.getElementById('loading-overlay'); e.classList.remove('hidden'); e.classList.add('flex'); }
+function hideLoading(){ const e=document.getElementById('loading-overlay'); e.classList.add('hidden'); e.classList.remove('flex'); }
+function showToast(msg,icon='✓'){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  document.getElementById('toast-icon').textContent=icon;
+  t.classList.remove('translate-y-24','opacity-0'); t.classList.add('translate-y-0','opacity-100');
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>{ t.classList.add('translate-y-24','opacity-0'); t.classList.remove('translate-y-0','opacity-100'); },2800);
+}
+let _confirmAction=null;
+function openConfirmModal(title,desc,onConfirm){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-desc').textContent=desc;
+  _confirmAction=onConfirm;
+  const m=document.getElementById('confirm-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+}
+function closeConfirmModal(){ const m=document.getElementById('confirm-modal'); m.classList.add('hidden'); m.classList.remove('flex'); _confirmAction=null; }
+document.getElementById('modal-confirm-btn').addEventListener('click',()=>{ if(_confirmAction)_confirmAction(); closeConfirmModal(); });
+window.closeConfirmModal=closeConfirmModal;
+function toggleMobileDrawer(){ document.getElementById('mobile-drawer').classList.toggle('hidden'); }
+window.toggleMobileDrawer=toggleMobileDrawer;
+function showAuthPanel(which){
+  document.getElementById('login-form').classList.add('hidden');
+  document.getElementById('register-form').classList.add('hidden');
+  document.getElementById('login-error')?.classList.add('hidden');
+  document.getElementById('register-error')?.classList.add('hidden');
+  if(which==='register'){
+    document.getElementById('register-form').classList.remove('hidden');
+    document.getElementById('auth-panel-title').textContent='மாணவர் பதிவு';
+    document.getElementById('auth-panel-sub').textContent='அனைவரும் மாணவராகவே பதிவு செய்வார்கள்';
+  }else{
+    document.getElementById('login-form').classList.remove('hidden');
+    document.getElementById('auth-panel-title').textContent='உள்நுழைக';
+    document.getElementById('auth-panel-sub').textContent='Firebase Auth மூலம் உள்நுழையவும்';
+  }
+}
+window.showAuthPanel=showAuthPanel;
+function getFeeStatusBadge(s){
+  if(s==='செலுத்தப்பட்டது') return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+  if(s==='பகுதி') return 'bg-amber-100 text-amber-800 border border-amber-200';
+  if(s==='விலக்கு') return 'bg-sky-100 text-sky-800 border border-sky-200';
+  return 'bg-rose-100 text-rose-800 border border-rose-200';
+}
+function getGrade(marks,max){
+  if(marks==='AB'||marks===''||marks==null||marks===undefined) return {label:'AB (வரவில்லை)',cls:'bg-slate-100 text-slate-600'};
+  const pct=(Number(marks)/Number(max||100))*100;
+  if(pct>=75) return {label:'A (மிக நன்று)',cls:'bg-emerald-100 text-emerald-800'};
+  if(pct>=65) return {label:'B (நன்று)',cls:'bg-blue-100 text-blue-800'};
+  if(pct>=55) return {label:'C (திருப்தி)',cls:'bg-amber-100 text-amber-800'};
+  if(pct>=35) return {label:'S (சாதாரணம்)',cls:'bg-orange-100 text-orange-800'};
+  return {label:'W (மேம்படுத்தவும்)',cls:'bg-rose-100 text-rose-800'};
+}
+function getActiveBatches(){ return state.batches.filter(b=>b.status==='active').sort((a,b)=>a.year-b.year); }
+function getActiveStudents(){ return state.students.filter(s=>!s.archived); }
+function getApprovedStudents(batch,subject){
+  const ids=state.enrollments.filter(e=>e.batch===batch&&e.subject===subject&&e.status==='approved').map(e=>e.studentId);
+  return getActiveStudents().filter(s=>ids.includes(s.id));
+}
+function getStudentPaymentForMonth(student,monthKey){
+  const existing=state.payments.find(p=>p.studentId===student.id&&p.month===monthKey);
+  if(existing) return existing;
+  const isExempt=student.feeType==='விலக்கு';
+  return {id:null,studentId:student.id,month:monthKey,feeType:student.feeType||'முழு கட்டணம்',amount:isExempt?0:Number(student.feeAmount||0),status:isExempt?'விலக்கு':'நிலுவை',receiptNo:'',paidDate:''};
+}
+function printHTML(html){ document.getElementById('print-area').innerHTML=html; window.print(); }
+function copyTextToClipboard(text){
+  const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); showToast('Text நகலெடுக்கப்பட்டது!','📋'); }catch(e){ showToast('Copy தோல்வி','⚠️'); }
+  document.body.removeChild(ta);
+}
+
+async function loadAllData(){
+  showLoading('தரவு ஏற்றுகிறது...');
+  try{
+    const [bS,sS,uS,eS,pS,xS,aS,hS,attS]=await Promise.all([
+      getDocs(collection(db,'batches')), getDocs(collection(db,'subjects')), getDocs(collection(db,'users')),
+      getDocs(collection(db,'enrollments')), getDocs(collection(db,'payments')), getDocs(collection(db,'exams')),
+      getDocs(collection(db,'announcements')), getDocs(collection(db,'holidays')), getDocs(collection(db,'attendance'))
+    ]);
+    state.batches=bS.docs.map(d=>({id:d.id,...d.data()}));
+    state.subjects=sS.docs.map(d=>d.data().name).filter(Boolean);
+    const users=uS.docs.map(d=>({id:d.id,...d.data()}));
+    state.allUsers=users;
+    state.teachers=users.filter(u=>u.role==='teacher');
+    state.students=users.filter(u=>u.role==='student');
+    state.enrollments=eS.docs.map(d=>({id:d.id,...d.data()}));
+    state.payments=pS.docs.map(d=>({id:d.id,...d.data()}));
+    state.exams=xS.docs.map(d=>({id:d.id,...d.data()}));
+    state.announcements=aS.docs.map(d=>({id:d.id,...d.data()}));
+    state.holidays=hS.docs.map(d=>({id:d.id,...d.data()}));
+    state.attendance={};
+    attS.docs.forEach(d=>{ state.attendance[d.id]=d.data().records||{}; });
+    state.examMarks={};
+    for(const ex of state.exams){
+      const ms=await getDocs(collection(db,'exams',ex.id,'marks'));
+      state.examMarks[ex.id]={};
+      ms.docs.forEach(m=>{ state.examMarks[ex.id][m.id]=m.data().mark; });
+    }
+    const active=getActiveBatches();
+    if(active.length&&!active.some(b=>b.name===state.teacherSelectedBatch)) state.teacherSelectedBatch=active[0].name;
+    if(state.currentUser?.role==='teacher'){
+      const subs=state.currentUser.subjects||[];
+      if(subs.length&&!subs.includes(state.teacherSelectedSubject)) state.teacherSelectedSubject=subs[0];
+    }
+  }catch(err){ console.error(err); showToast('தரவு ஏற்றல் பிழை: '+err.message,'⚠️'); }
+  finally{ hideLoading(); }
+}
+
+async function handleStudentRegister(e){
+  e.preventDefault();
+  const name=document.getElementById('reg-name').value.trim();
+  const username=document.getElementById('reg-username').value.trim().toLowerCase();
+  const password=document.getElementById('reg-password').value;
+  const errEl=document.getElementById('register-error');
+  errEl.classList.add('hidden');
+  if(password.length<6){ errEl.textContent='பாஸ்வேர்ட் குறைந்தது 6 எழுத்துகள்'; errEl.classList.remove('hidden'); return; }
+  showLoading('பதிவு செய்கிறது...');
+  try{
+    const cred=await createUserWithEmailAndPassword(auth,toEmail(username),password);
+    await setDoc(doc(db,'users',cred.user.uid),{
+      username, name, role:'student', email:toEmail(username),
+      batch:'', feeType:'முழு கட்டணம்', feeAmount:0, archived:false, subjects:[],
+      createdAt:serverTimestamp()
+    });
+    await updateProfile(cred.user,{displayName:name});
+    showToast('மாணவராகப் பதிவு வெற்றி! உள்நுழைகிறது...');
+  }catch(err){
+    hideLoading();
+    errEl.textContent=err.code==='auth/email-already-in-use'?'இந்த யூசர் நேம் ஏற்கனவே உள்ளது':err.message;
+    errEl.classList.remove('hidden');
+  }
+}
+window.handleStudentRegister=handleStudentRegister;
+
+async function handleLogin(e){
+  e.preventDefault();
+  const username=document.getElementById('login-username').value.trim().toLowerCase();
+  const password=document.getElementById('login-password').value;
+  const errEl=document.getElementById('login-error');
+  errEl.classList.add('hidden');
+  showLoading('உள்நுழைகிறது...');
+  try{ await signInWithEmailAndPassword(auth,toEmail(username),password); }
+  catch(err){ hideLoading(); errEl.textContent='தவறான யூசர் நேம் அல்லது பாஸ்வேர்ட்!'; errEl.classList.remove('hidden'); }
+}
+window.handleLogin=handleLogin;
+
+async function logout(){
+  await signOut(auth);
+  state.currentUser=null;
+  document.getElementById('app-shell').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-password').value='';
+  document.getElementById('mobile-drawer').classList.add('hidden');
+}
+window.logout=logout;
+
+onAuthStateChanged(auth,async(user)=>{
+  if(user){
+    showLoading('சுயவிவரம் ஏற்றுகிறது...');
+    try{
+      const profileSnap=await getDoc(doc(db,'users',user.uid));
+      if(!profileSnap.exists()){ await signOut(auth); hideLoading(); showToast('சுயவிவரம் இல்லை','⚠️'); return; }
+      const profile=profileSnap.data();
+      state.currentUser={uid:user.uid,id:user.uid,...profile};
+      state.activeTab=profile.role==='admin'?'batches':profile.role==='teacher'?'attendance':'subjects';
+      await loadAllData();
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      renderDashboard();
+    }catch(err){ hideLoading(); showToast(err.message,'⚠️'); }
+  }else{
+    hideLoading();
+    document.getElementById('app-shell').classList.add('hidden');
+    document.getElementById('login-screen').classList.remove('hidden');
+  }
+});
+
+function switchTab(tab){ state.activeTab=tab; document.getElementById('mobile-drawer').classList.add('hidden'); renderDashboard(); }
+window.switchTab=switchTab;
+
+function renderNav(tabs){
+  const html=tabs.map(t=>`<button onclick="switchTab('${t.id}')" class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition ${state.activeTab===t.id?'nav-item-active':'nav-item-inactive'}"><span class="flex items-center gap-2.5 truncate"><span class="text-base">${t.icon}</span><span class="truncate">${t.label}</span></span>${t.badge?`<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${state.activeTab===t.id?'bg-white/25 text-white':'bg-amber-100 text-amber-800'}">${t.badge}</span>`:''}</button>`).join('');
+  document.getElementById('sidebar-nav').innerHTML=html;
+  document.getElementById('mobile-nav').innerHTML=html;
+}
+
+function renderDashboard(){
+  const user=state.currentUser; if(!user) return;
+  document.getElementById('sidebar-user-name').textContent=user.name||user.username;
+  document.getElementById('sidebar-avatar').textContent=(user.name||user.username||'?').charAt(0);
+  document.getElementById('sys-date-badge').textContent=formatSystemDateBadge();
+  const content=document.getElementById('dashboard-content');
+  if(user.role==='student'){
+    document.getElementById('sidebar-user-role').textContent='மாணவர் • '+(user.batch||'');
+    document.getElementById('topbar-subtitle').textContent=(user.name||'')+' • '+(user.batch||'');
+    document.getElementById('role-badge').textContent='மாணவர்';
+    content.innerHTML=renderStudentDashboard(user);
+  }else if(user.role==='teacher'){
+    const subText=(user.subjects||[]).length?user.subjects.join(', '):'பாடங்கள் இல்லை';
+    document.getElementById('sidebar-user-role').textContent='ஆசிரியர்';
+    document.getElementById('topbar-subtitle').textContent=(user.name||'')+' • '+subText;
+    document.getElementById('role-badge').textContent='ஆசிரியர்';
+    content.innerHTML=renderTeacherDashboard(user);
+  }else{
+    document.getElementById('sidebar-user-role').textContent='அட்மின்';
+    document.getElementById('topbar-subtitle').textContent=(user.name||'')+' • முழுக் கட்டுப்பாடு';
+    document.getElementById('role-badge').textContent='அட்மின்';
+    content.innerHTML=renderAdminDashboard();
+  }
+}
+window.renderDashboard=renderDashboard;
+
+function renderStudentDashboard(student){
+  const myE=state.enrollments.filter(e=>e.studentId===student.id);
+  const approved=myE.filter(e=>e.status==='approved');
+  const pending=myE.filter(e=>e.status==='pending');
+  const available=state.subjects.filter(s=>!myE.some(e=>e.subject===s));
+  const tabs=[{id:'subjects',icon:'📚',label:'பாடங்கள்',badge:pending.length||''},{id:'exams',icon:'📝',label:'பரீட்சை முடிவுகள்'},{id:'fees',icon:'💳',label:'மாதாந்த கட்டணம்'},{id:'notices',icon:'📢',label:'விடுமுறை & அறிவிப்பு'}];
+  renderNav(tabs);
+  document.getElementById('topbar-title').textContent=(tabs.find(t=>t.id===state.activeTab)||tabs[0]).label;
+
+  if(state.activeTab==='subjects'){
+    return `<div class="grid lg:grid-cols-3 gap-6 animate-fade-in">
+      <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+          <h3 class="text-base font-extrabold mb-4">✅ அங்கீகரிக்கப்பட்ட பாடங்கள் <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full">${approved.length}</span></h3>
+          ${approved.length===0?'<p class="text-sm text-slate-500">இல்லை.</p>':'<div class="grid sm:grid-cols-2 gap-3">'+approved.map(e=>`<div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="font-extrabold">${e.subject}</div><div class="text-xs text-slate-500">Batch: ${e.batch}</div></div>`).join('')+'</div>'}
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+          <h3 class="text-base font-extrabold mb-4">⏳ காத்திருப்பவை <span class="text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-full">${pending.length}</span></h3>
+          ${pending.length===0?'<p class="text-sm text-slate-500">இல்லை.</p>':'<div class="space-y-3">'+pending.map(e=>`<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex justify-between"><div><div class="font-bold">${e.subject}</div><div class="text-xs text-slate-500">${e.batch}</div></div><span class="text-xs font-bold text-amber-800">Pending</span></div>`).join('')+'</div>'}
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 h-fit">
+        <h3 class="text-base font-extrabold mb-1.5">புதிய பாடம்</h3>
+        <p class="text-xs text-slate-500 mb-4">ஒப்புதலுக்கு அனுப்பவும்</p>
+        ${available.length===0?'<div class="p-4 rounded-xl bg-slate-50 text-sm text-center text-slate-600">பாடங்கள் இல்லை / ஏற்கனவே தெரிவு</div>':`<form onsubmit="submitSubjectRequest(event)" class="space-y-4"><select id="new-subject-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">${available.map(s=>`<option value="${s}">${s}</option>`).join('')}</select><button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm">சமர்ப்பி</button></form>`}
+      </div>
+    </div>`;
+  }
+  if(state.activeTab==='exams'){
+    const filters=['அனைத்தும்','அலகு','மாதாந்த','தவணை','மாதிரி'];
+    const subs=approved.map(e=>e.subject);
+    let myExams=state.exams.filter(ex=>ex.batch===student.batch&&subs.includes(ex.subject)&&ex.published!==false);
+    if(state.studentExamFilter!=='அனைத்தும்') myExams=myExams.filter(ex=>ex.type===state.studentExamFilter);
+    myExams.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    return `<div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 animate-fade-in">
+      <div class="flex flex-wrap justify-between gap-4 mb-6">
+        <h3 class="text-base font-extrabold">பரீட்சை முடிவுகள்</h3>
+        <div class="flex flex-wrap gap-2">${filters.map(f=>`<button onclick="state.studentExamFilter='${f}';renderDashboard()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${state.studentExamFilter===f?'bg-indigo-600 text-white':'bg-slate-100 text-slate-600'}">${f}</button>`).join('')}</div>
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-slate-500 text-xs bg-slate-50"><th class="py-3 px-4">திகதி</th><th class="py-3 px-4">பாடம்</th><th class="py-3 px-4">பரீட்சை</th><th class="py-3 px-4">வகை</th><th class="py-3 px-4">புள்ளி</th><th class="py-3 px-4">தரம்</th></tr></thead>
+      <tbody class="divide-y">${myExams.length===0?'<tr><td colspan="6" class="py-10 text-center text-slate-500">இல்லை</td></tr>':myExams.map(ex=>{const mark=(state.examMarks[ex.id]||{})[student.id];const g=getGrade(mark,ex.maxMarks);return `<tr><td class="py-3 px-4">${ex.date||'—'}</td><td class="py-3 px-4 font-bold">${ex.subject}</td><td class="py-3 px-4">${ex.name}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-lg text-xs bg-indigo-50 text-indigo-700">${ex.type}</span></td><td class="py-3 px-4 font-extrabold">${mark===undefined?'—':mark==='AB'?'AB':mark+' / '+ex.maxMarks}</td><td class="py-3 px-4"><span class="px-2 py-1 rounded-lg text-xs font-bold ${g.cls}">${g.label}</span></td></tr>`;}).join('')}</tbody></table></div></div>`;
+  }
+  if(state.activeTab==='fees'){
+    const fw=getStudentFeeWindow(); const cur=getStudentPaymentForMonth(student,fw[0].value);
+    return `<div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 animate-fade-in">
+      <h3 class="text-base font-extrabold mb-6">மாதாந்த கட்டணம்</h3>
+      <div class="grid sm:grid-cols-3 gap-4 mb-6">
+        <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100"><div class="text-xs text-indigo-700">வகை</div><div class="text-lg font-extrabold">${student.feeType||'—'}</div></div>
+        <div class="p-4 rounded-2xl bg-slate-50 border"><div class="text-xs text-slate-600">தொகை</div><div class="text-lg font-extrabold">ரூ. ${Number(student.feeAmount||0).toLocaleString()}</div></div>
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100"><div class="text-xs text-emerald-700">நடப்பு</div><div class="mt-1"><span class="px-3 py-1 rounded-full text-xs font-bold ${getFeeStatusBadge(cur.status)}">${cur.status}</span></div></div>
+      </div>
+      <table class="w-full text-sm"><thead><tr class="border-b text-xs text-slate-500 bg-slate-50"><th class="py-3 px-4">மாதம்</th><th class="py-3 px-4">வகை</th><th class="py-3 px-4">ரசீது</th><th class="py-3 px-4">தொகை</th><th class="py-3 px-4">நிலை</th></tr></thead>
+      <tbody class="divide-y">${fw.map((m,i)=>{const r=getStudentPaymentForMonth(student,m.value);return `<tr class="${i===0?'bg-indigo-50/40':''}"><td class="py-3 px-4 font-bold">${m.label}${i===0?' <span class="text-[10px] bg-indigo-600 text-white px-1.5 rounded">நடப்பு</span>':''}</td><td class="py-3 px-4">${r.feeType}</td><td class="py-3 px-4 text-xs font-mono">${r.receiptNo||'—'}</td><td class="py-3 px-4 font-extrabold">ரூ. ${Number(r.amount).toLocaleString()}</td><td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${getFeeStatusBadge(r.status)}">${r.status}</span></td></tr>`;}).join('')}</tbody></table></div>`;
+  }
+  const anns=state.announcements.filter(a=>a.target==='அனைத்தும்'||a.target===student.batch||approved.some(e=>e.subject===a.target));
+  return `<div class="grid lg:grid-cols-3 gap-6 animate-fade-in">
+    <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border"><h3 class="font-extrabold mb-4">📢 அறிவித்தல்கள்</h3>
+      ${anns.length===0?'<p class="text-sm text-slate-500">இல்லை</p>':anns.map(a=>`<div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100 mb-3"><div class="flex justify-between mb-1"><h4 class="font-extrabold text-sm">${a.title}</h4><span class="text-[11px] bg-white text-indigo-700 border px-2 py-0.5 rounded-full">${a.target}</span></div><p class="text-sm">${a.body}</p><div class="text-xs text-slate-500 mt-2">${a.date||''}</div></div>`).join('')}
+    </div>
+    <div class="bg-white rounded-2xl p-6 shadow-sm border h-fit"><h3 class="font-extrabold mb-4">🗓️ விடுமுறை</h3>
+      ${state.holidays.length===0?'<p class="text-sm text-slate-500">இல்லை</p>':state.holidays.map(h=>`<div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 mb-3"><div class="text-xs font-extrabold text-amber-800">${h.date}</div><div class="font-bold text-sm">${h.title}</div><div class="text-xs text-slate-600">${h.note||''}</div></div>`).join('')}
+    </div></div>`;
+}
+
+async function submitSubjectRequest(e){
+  e.preventDefault();
+  const sub=document.getElementById('new-subject-select').value;
+  showLoading();
+  try{
+    await addDoc(collection(db,'enrollments'),{studentId:state.currentUser.id,batch:state.currentUser.batch,subject:sub,status:'pending',createdAt:serverTimestamp()});
+    await loadAllData(); showToast(sub+' சமர்ப்பிக்கப்பட்டது!'); renderDashboard();
+  }catch(err){ showToast(err.message,'⚠️'); } finally{ hideLoading(); }
+}
+window.submitSubjectRequest=submitSubjectRequest;
+
+function renderTeacherDashboard(teacher){
+  const activeBatches=getActiveBatches();
+  const assigned=Array.isArray(teacher.subjects)?teacher.subjects:[];
+  const tabs=[{id:'attendance',icon:'✅',label:'வரவுப் பதிவு'},{id:'exams',icon:'📝',label:'பரீட்சைகள் & புள்ளிகள்'}];
+  renderNav(tabs);
+  document.getElementById('topbar-title').textContent=(tabs.find(t=>t.id===state.activeTab)||tabs[0]).label;
+  if(!assigned.length) return `<div class="bg-white rounded-2xl p-10 text-center shadow-sm border"><div class="text-2xl mb-3">📚</div><h3 class="font-extrabold mb-1">பாடங்கள் ஒதுக்கப்படவில்லை</h3><p class="text-sm text-slate-500">Admin-ஐ தொடர்பு கொள்ளவும்</p></div>`;
+  if(activeBatches.length&&!activeBatches.some(b=>b.name===state.teacherSelectedBatch)) state.teacherSelectedBatch=activeBatches[0].name;
+  if(!assigned.includes(state.teacherSelectedSubject)) state.teacherSelectedSubject=assigned[0];
+  const batch=state.teacherSelectedBatch, subject=state.teacherSelectedSubject;
+  const approvedStudents=getApprovedStudents(batch,subject);
+  const selector=`<div class="bg-white rounded-2xl p-4 shadow-sm border mb-6 flex flex-wrap gap-4 items-center">
+    <div class="flex items-center gap-2"><label class="text-xs font-extrabold text-slate-600">Batch:</label>
+    <select onchange="state.teacherSelectedBatch=this.value;renderDashboard()" class="px-3 py-2 rounded-xl border text-sm font-bold">${activeBatches.map(b=>`<option value="${b.name}" ${batch===b.name?'selected':''}>${b.name}</option>`).join('')}</select></div>
+    <div class="flex items-center gap-2"><label class="text-xs font-extrabold text-slate-600">பாடம்:</label>
+    <select onchange="state.teacherSelectedSubject=this.value;renderDashboard()" class="px-3 py-2 rounded-xl border text-sm font-bold">${assigned.map(s=>`<option value="${s}" ${subject===s?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div class="ml-auto text-xs font-semibold text-slate-500">அப்ரூவ்: <span class="px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold">${approvedStudents.length}</span></div></div>`;
+
+  if(state.activeTab==='attendance'){
+    const key=`${state.teacherAttendanceDate}|${batch}|${subject}`;
+    if(!state.attendance[key]){ state.attendance[key]={}; approvedStudents.forEach(s=>{state.attendance[key][s.id]='present';}); }
+    const record=state.attendance[key];
+    const presentCount=approvedStudents.filter(s=>(record[s.id]||'present')==='present').length;
+    return selector+`<div class="bg-white rounded-2xl p-6 shadow-sm border animate-fade-in">
+      <div class="flex flex-wrap justify-between gap-4 mb-6">
+        <h3 class="font-extrabold">வரவுப் பதிவு</h3>
+        <div class="flex flex-wrap gap-2">
+          <input type="date" value="${state.teacherAttendanceDate}" onchange="state.teacherAttendanceDate=this.value;renderDashboard()" class="px-3 py-2 rounded-xl border text-sm"/>
+          <button onclick="markAllAttendance('present')" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">அனைவரும் வருக</button>
+          <button onclick="markAllAttendance('absent')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">அனைவரும் வரவில்லை</button>
+        </div>
+      </div>
+      <div class="flex gap-3 mb-5 text-xs font-bold">
+        <span class="px-3 py-1.5 rounded-lg bg-slate-100">மொத்தம்: ${approvedStudents.length}</span>
+        <span class="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800">வருக: ${presentCount}</span>
+        <span class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-800">வரவில்லை: ${approvedStudents.length-presentCount}</span>
+      </div>
+      ${approvedStudents.length===0?'<div class="p-10 text-center text-slate-500 bg-slate-50 rounded-2xl border border-dashed">அப்ரூவ் மாணவர்கள் இல்லை</div>':`
+      <div class="divide-y border rounded-2xl overflow-hidden mb-6">${approvedStudents.map((s,i)=>{const st=record[s.id]||'present';return `<div class="p-4 flex justify-between items-center hover:bg-slate-50"><div class="flex gap-3 items-center"><span class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center text-xs font-extrabold">${i+1}</span><div><div class="font-bold text-sm">${s.name}</div><div class="text-xs text-slate-500">${s.username}</div></div></div>
+      <div class="flex gap-2"><button onclick="setAttendance('${s.id}','present')" class="px-4 py-1.5 rounded-xl text-xs font-bold ${st==='present'?'bg-emerald-600 text-white':'bg-slate-100'}">வருக</button>
+      <button onclick="setAttendance('${s.id}','absent')" class="px-4 py-1.5 rounded-xl text-xs font-bold ${st==='absent'?'bg-rose-600 text-white':'bg-slate-100'}">வரவில்லை</button></div></div>`;}).join('')}</div>
+      <div class="flex flex-wrap gap-3">
+        <button onclick="saveAttendance()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">💾 சேமி</button>
+        <button onclick="copyAttendanceText()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">📋 WhatsApp</button>
+        <button onclick="printAttendancePDF()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">🖨️ Print</button>
+      </div>`}
+    </div>`;
+  }
+
+  const filteredExams=state.exams.filter(ex=>ex.batch===batch&&ex.subject===subject);
+  let selectedExam=filteredExams.find(ex=>ex.id===state.teacherSelectedExamId)||filteredExams[0]||null;
+  if(selectedExam) state.teacherSelectedExamId=selectedExam.id;
+  return selector+`<div class="grid lg:grid-cols-3 gap-6 animate-fade-in">
+    <div class="bg-white rounded-2xl p-6 shadow-sm border h-fit">
+      <h3 class="font-extrabold mb-4">புதிய பரீட்சை</h3>
+      <form onsubmit="createExam(event)" class="space-y-3">
+        <input id="ex-name" type="text" required placeholder="பெயர்" class="w-full px-3.5 py-2.5 rounded-xl border text-sm"/>
+        <select id="ex-type" class="w-full px-3.5 py-2.5 rounded-xl border text-sm"><option value="அலகு">அலகு</option><option value="மாதாந்த">மாதாந்த</option><option value="தவணை">தவணை</option><option value="மாதிரி">மாதிரி</option></select>
+        <div class="grid grid-cols-2 gap-3">
+          <input id="ex-date" type="date" required value="${new Date().toISOString().split('T')[0]}" class="px-3 py-2.5 rounded-xl border text-sm"/>
+          <input id="ex-max" type="number" required value="100" min="10" class="px-3 py-2.5 rounded-xl border text-sm"/>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white font-bold rounded-xl text-sm">+ உருவாக்கு</button>
+      </form>
+    </div>
+    <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border">
+      <div class="flex flex-wrap justify-between gap-3 mb-5">
+        <h3 class="font-extrabold">புள்ளிகள் பதிவு</h3>
+        ${filteredExams.length?`<select onchange="state.teacherSelectedExamId=this.value;renderDashboard()" class="px-3 py-2 rounded-xl border text-sm font-semibold">${filteredExams.map(ex=>`<option value="${ex.id}" ${selectedExam&&selectedExam.id===ex.id?'selected':''}>${ex.name} (${ex.type})</option>`).join('')}</select>`:''}
+      </div>
+      ${!selectedExam?'<div class="p-10 text-center text-slate-500 bg-slate-50 rounded-2xl border border-dashed">பரீட்சைகள் இல்லை</div>':`
+      <div class="mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-xs font-bold text-indigo-900 flex justify-between flex-wrap gap-2">
+        <span>${selectedExam.name} • ${selectedExam.type} • ${selectedExam.published!==false?'Published':'Draft'}</span>
+        <span>${selectedExam.date} | Max: ${selectedExam.maxMarks}</span>
+      </div>
+      <table class="w-full text-sm mb-5"><thead><tr class="border-b text-xs text-slate-500 bg-slate-50"><th class="py-3 px-4">மாணவர்</th><th class="py-3 px-4 w-44">புள்ளி/AB</th><th class="py-3 px-4">தரம்</th></tr></thead>
+      <tbody class="divide-y">${approvedStudents.map(s=>{const mark=(state.examMarks[selectedExam.id]||{})[s.id];const val=mark===undefined?'':mark;const g=getGrade(mark,selectedExam.maxMarks);return `<tr><td class="py-3 px-4 font-bold">${s.name}</td><td class="py-3 px-4"><input type="text" data-student-id="${s.id}" value="${val}" placeholder="0-${selectedExam.maxMarks}/AB" class="mark-input w-full px-3 py-1.5 rounded-lg border text-sm"/></td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-lg text-xs font-bold ${g.cls}">${g.label}</span></td></tr>`;}).join('')}</tbody></table>
+      <div class="flex flex-wrap gap-3">
+        <button onclick="saveMarks('${selectedExam.id}',false)" class="px-5 py-2.5 rounded-xl bg-slate-100 text-sm font-bold">Draft</button>
+        <button onclick="saveMarks('${selectedExam.id}',true)" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">💾 Publish</button>
+        <button onclick="printMarksPDF('${selectedExam.id}')" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">🖨️ Print</button>
+      </div>`}
+    </div></div>`;
+}
+
+function setAttendance(sid,status){ const key=`${state.teacherAttendanceDate}|${state.teacherSelectedBatch}|${state.teacherSelectedSubject}`; if(!state.attendance[key]) state.attendance[key]={}; state.attendance[key][sid]=status; renderDashboard(); }
+window.setAttendance=setAttendance;
+function markAllAttendance(status){ const key=`${state.teacherAttendanceDate}|${state.teacherSelectedBatch}|${state.teacherSelectedSubject}`; state.attendance[key]={}; getApprovedStudents(state.teacherSelectedBatch,state.teacherSelectedSubject).forEach(s=>{state.attendance[key][s.id]=status;}); showToast(status==='present'?'அனைவரும் வருக':'அனைவரும் வரவில்லை'); renderDashboard(); }
+window.markAllAttendance=markAllAttendance;
+async function saveAttendance(){
+  const key=`${state.teacherAttendanceDate}|${state.teacherSelectedBatch}|${state.teacherSelectedSubject}`;
+  showLoading();
+  try{ await setDoc(doc(db,'attendance',key),{date:state.teacherAttendanceDate,batch:state.teacherSelectedBatch,subject:state.teacherSelectedSubject,records:state.attendance[key]||{},updatedAt:serverTimestamp()}); showToast('வரவு சேமிக்கப்பட்டது!'); }
+  catch(err){ showToast(err.message,'⚠️'); } finally{ hideLoading(); }
+}
+window.saveAttendance=saveAttendance;
+function copyAttendanceText(){
+  const {teacherSelectedBatch:batch,teacherSelectedSubject:subject,teacherAttendanceDate:date}=state;
+  const students=getApprovedStudents(batch,subject); const record=state.attendance[`${date}|${batch}|${subject}`]||{};
+  const present=students.filter(s=>(record[s.id]||'present')==='present'); const absent=students.filter(s=>record[s.id]==='absent');
+  copyTextToClipboard(`📅 ${date}\n🎓 ${batch}\n📚 ${subject}\n\n✅ வருகை (${present.length}):\n${present.map((s,i)=>`${i+1}. ${s.name}`).join('\\n')||'இல்லை'}\n\n❌ வராதோர் (${absent.length}):\n${absent.map((s,i)=>`${i+1}. ${s.name}`).join('\\n')||'இல்லை'}`);
+}
+window.copyAttendanceText=copyAttendanceText;
+function printAttendancePDF(){
+  const {teacherSelectedBatch:batch,teacherSelectedSubject:subject,teacherAttendanceDate:date}=state;
+  const students=getApprovedStudents(batch,subject); const record=state.attendance[`${date}|${batch}|${subject}`]||{};
+  const pc=students.filter(s=>(record[s.id]||'present')==='present').length;
+  printHTML(`<div style="text-align:center;margin-bottom:20px"><h1 style="font-size:20px;font-weight:bold">வரவு அறிக்கை</h1><p>${batch} | ${subject} | ${date}</p><p>மொத்தம்: ${students.length} | வருக: ${pc}</p></div><table><thead><tr><th>#</th><th>பெயர்</th><th>நிலை</th></tr></thead><tbody>${students.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td><td>${(record[s.id]||'present')==='present'?'வருக':'வரவில்லை'}</td></tr>`).join('')}</tbody></table>`);
+}
+window.printAttendancePDF=printAttendancePDF;
+async function createExam(e){
+  e.preventDefault(); showLoading();
+  try{
+    const ref=await addDoc(collection(db,'exams'),{name:document.getElementById('ex-name').value.trim(),type:document.getElementById('ex-type').value,date:document.getElementById('ex-date').value,batch:state.teacherSelectedBatch,subject:state.teacherSelectedSubject,maxMarks:Number(document.getElementById('ex-max').value)||100,published:false,createdAt:serverTimestamp()});
+    state.teacherSelectedExamId=ref.id; await loadAllData(); showToast('பரீட்சை உருவாக்கப்பட்டது!'); renderDashboard();
+  }catch(err){ showToast(err.message,'⚠️'); } finally{ hideLoading(); }
+}
+window.createExam=createExam;
+async function saveMarks(examId,publish){
+  showLoading();
+  try{
+    const marks={};
+    document.querySelectorAll('.mark-input').forEach(inp=>{ const sid=inp.getAttribute('data-student-id'); const val=inp.value.trim().toUpperCase(); if(val==='AB') marks[sid]='AB'; else if(val!==''&&!isNaN(Number(val))) marks[sid]=Number(val); });
+    for(const [sid,mark] of Object.entries(marks)) await setDoc(doc(db,'exams',examId,'marks',sid),{mark,updatedAt:serverTimestamp()});
+    if(publish) await updateDoc(doc(db,'exams',examId),{published:true});
+    await loadAllData(); showToast(publish?'Publish செய்யப்பட்டது!':'Draft சேமிக்கப்பட்டது!'); renderDashboard();
+  }catch(err){ showToast(err.message,'⚠️'); } finally{ hideLoading(); }
+}
+window.saveMarks=saveMarks;
+function printMarksPDF(examId){
+  const ex=state.exams.find(x=>x.id===examId); if(!ex) return;
+  const students=getApprovedStudents(ex.batch,ex.subject);
+  printHTML(`<div style="text-align:center;margin-bottom:20px"><h1 style="font-size:20px;font-weight:bold">பரீட்சைப் புள்ளிகள்</h1><p><strong>${ex.name}</strong> (${ex.type})</p><p>${ex.batch} | ${ex.subject} | ${ex.date} | Max: ${ex.maxMarks}</p></div><table><thead><tr><th>#</th><th>பெயர்</th><th>புள்ளி</th><th>தரம்</th></tr></thead><tbody>${students.map((s,i)=>{const mark=(state.examMarks[ex.id]||{})[s.id];return `<tr><td>${i+1}</td><td>${s.name}</td><td>${mark===undefined?'—':mark==='AB'?'AB':mark+' / '+ex.maxMarks}</td><td>${getGrade(mark,ex.maxMarks).label}</td></tr>`;}).join('')}</tbody></table>`);
+}
+window.printMarksPDF=printMarksPDF;
+
+function renderAdminDashboard(){
+  const activeBatches=getActiveBatches(); const activeStudents=getActiveStudents();
+  const pending=state.enrollments.filter(e=>e.status==='pending');
+  const cmk=toMonthKey(new Date());
+  const monthlyPaid=activeStudents.reduce((sum,s)=>{const r=getStudentPaymentForMonth(s,cmk);return (r.status==='செலுத்தப்பட்டது'||r.status==='பகுதி')?sum+Number(r.amount||0):sum;},0);
+  const tabs=[
+    {id:'batches',icon:'🗂️',label:'Batches'},
+    {id:'curriculum',icon:'📚',label:'பாடங்கள் & ஆசிரியர்கள்'},
+    {id:'approvals',icon:'✅',label:'பாட ஒப்புதல்',badge:pending.length||''},
+    {id:'students',icon:'👥',label:'மாணவர்கள்'},
+    {id:'fees',icon:'📊',label:'12-மாத கட்டணம்'},
+    {id:'announcements',icon:'📢',label:'அறிவித்தல்கள்'}
+  ];
+  renderNav(tabs);
+  document.getElementById('topbar-title').textContent=(tabs.find(t=>t.id===state.activeTab)||tabs[0]).label;
+  const kpi=`<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="card-hover bg-white rounded-2xl p-5 shadow-sm border"><div class="text-xs font-bold text-slate-500 mb-2">Batches</div><div class="text-2xl font-extrabold">${activeBatches.length}</div></div>
+    <div class="card-hover bg-white rounded-2xl p-5 shadow-sm border"><div class="text-xs font-bold text-slate-500 mb-2">மாணவர்கள்</div><div class="text-2xl font-extrabold">${activeStudents.length}</div></div>
+    <div class="card-hover bg-white rounded-2xl p-5 shadow-sm border"><div class="text-xs font-bold text-slate-500 mb-2">ஒப்புதல்</div><div class="text-2xl font-extrabold text-amber-600">${pending.length}</div></div>
+    <div class="card-hover bg-white rounded-2xl p-5 shadow-sm border"><div class="text-xs font-bold text-slate-500 mb-2">நடப்பு வசூல்</div><div class="text-xl font-extrabold text-emerald-700">ரூ. ${monthlyPaid.toLocaleString()}</div></div>
+  </div>`;
+
+  if(state.activeTab==='batches'){
+    const sorted=[...state.batches].sort((a,b)=>(b.year||0)-(a.year||0));
+    return kpi+`<div class="grid lg:grid-cols-3 gap-6 animate-fade-in">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border h-fit">
+        <h3 class="font-extrabold mb-4">புதிய Batch</h3>
+        <form onsubmit="createBatch(event)" class="space-y-3">
+          <input id="batch-year" type="number" required min="2020" max="2099" value="2029" class="w-full px-3.5 py-2.5 rounded-xl border text-sm"/>
+          <input id="batch-name" type="text" required placeholder="2029 A/L" class="w-full px-3.5 py-2.5 rounded-xl border text-sm"/>
+          <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white font-bold rounded-xl text-sm">+ உருவாக்கு</button>
+        </form>
+      </div>
+      <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border">
+        <h3 class="font-extrabold mb-4">Batches பட்டியல்</h3>
+        <table class="w-full text-sm"><thead><tr class="border-b text-xs text-slate-500 bg-slate-50"><th class="py-3 px-4">பெயர்</th><th class="py-3 px-4">வருடம்</th><th class="py-3 px-4">மாணவர்</th><th class="py-3 px-4">நிலை</th><th class="py-3 px-4 text-right">செயல்</th></tr></thead>
+        <tbody class="divide-y">${sorted.length===0?'<tr><td colspan="5" class="py-8 text-center text-slate-500">இல்லை</td></tr>':sorted.map(b=>{const c=activeStudents.filter(s=>s.batch===b.name).length;return `<tr><td class="py-3 px-4 font-extrabold">${b.name}</td><td class="py-3 px-4">${b.year}</td><td class="py-3 px-4 font-bold text-indigo-700">${c}</td><td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${b.status==='active'?'bg-emerald-100 text-emerald-800':'bg-slate-200'}">${b.status==='active'?'Active':'Archived'}</span></td>
+        <td class="py-3 px-4 text-right space-x-1"><button onclick="toggleBatchStatus('${b.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${b.status==='active'?'bg-amber-50 text-amber-800 border-amber-200':'bg-emerald-50 text-emerald-800 border-emerald-200'}">${b.status==='active'?'Archive':'Active'}</button>
+        <button onclick="confirmDeleteBatch('${b.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">நீக்கு</button></td></tr>`;}).join('')}</tbody></table>
+      </div></div>`;
+  }
+
+  if(state.activeTab==='curriculum'){
+    const allUsers=(state.allUsers||[]).filter(u=>!u.archived);
+    return kpi+`<div class="grid lg:grid-cols-12 gap-6 animate-fade-in">
+      <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border h-fit">
+        <h3 class="font-extrabold mb-2">📚 பாடங்கள்</h3>
+        <form onsubmit="createSubject(event)" class="flex gap-2 mb-5">
+          <input id="new-subject-name" type="text" required placeholder="கணிதம்" class="flex-1 px-3.5 py-2.5 rounded-xl border text-sm"/>
+          <button type="submit" class="px-4 py-2.5 bg-indigo-600 text-white font-bold rounded-xl text-sm">+ சேர்</button>
+        </form>
+        <div class="space-y-2 mb-8">${state.subjects.length===0?'<p class="text-sm text-slate-500">இல்லை</p>':state.subjects.map(sub=>`<div class="flex justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border"><span class="font-bold text-sm">${sub}</span><button onclick="confirmDeleteSubject('${encodeURIComponent(sub)}')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200">நீக்கு</button></div>`).join('')}</div>
+        <h3 class="font-extrabold mb-2">👤 பங்கு மாற்றம் (Role)</h3>
+        <p class="text-xs text-slate-500 mb-3">பதிவு எப்போதும் மாணவர். Firestore-ல் role மட்டும் மாற்றவும். ஆசிரியர் ஆன பிறகு கீழே பாடம் ஒதுக்கலாம்.</p>
+        <div class="space-y-2 max-h-80 overflow-y-auto">${allUsers.length===0?'<p class="text-sm text-slate-500">பயனர்கள் இல்லை</p>':allUsers.map(u=>`
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate">${u.name||u.username}</div>
+                <div class="text-[11px] text-slate-500">${u.username} • தற்போது: <strong>${u.role}</strong></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="role-select-${u.id}" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold">
+                  <option value="student" ${u.role==='student'?'selected':''}>மாணவர்</option>
+                  <option value="teacher" ${u.role==='teacher'?'selected':''}>ஆசிரியர்</option>
+                  <option value="admin" ${u.role==='admin'?'selected':''}>Admin</option>
+                </select>
+                <button onclick="changeUserRole('${u.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">மாற்று</button>
+              </div>
+            </div>
+          </div>`).join('')}</div>
+      </div>
+      <div class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border">
+        <h3 class="font-extrabold mb-1.5">ஆசிரியர்கள் & பாட ஒதுக்கீடு</h3>
+        <p class="text-xs text-slate-500 mb-5">role = teacher ஆனவர்களுக்கு பாடங்களை ஒதுக்கவும்</p>
+        <div class="space-y-4">${state.teachers.length===0?'<p class="text-sm text-slate-500 p-4 bg-slate-50 rounded-xl border border-dashed text-center">ஆசிரியர்கள் இல்லை — மாணவர் பதிவு செய்து Role-ஐ teacher ஆக மாற்றவும்</p>':state.teachers.map(t=>{const assigned=Array.isArray(t.subjects)?t.subjects:[];return `<div class="p-4 rounded-2xl bg-slate-50 border">
+          <div class="flex flex-wrap justify-between gap-2 mb-3">
+            <div><div class="font-extrabold text-sm">${t.name}</div><div class="text-xs text-slate-500">User: <code class="bg-white px-1.5 py-0.5 rounded border">${t.username}</code></div></div>
+            <div class="flex gap-2">
+              <button onclick="saveTeacherSubjects('${t.id}')" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">💾 சேமி</button>
+              <button onclick="changeUserRoleTo('${t.id}','student')" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">மாணவராக்கு</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">${state.subjects.length===0?'<span class="text-xs text-slate-500">முதலில் பாடம் உருவாக்கவும்</span>':state.subjects.map(sub=>{const checked=assigned.includes(sub);return `<label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${checked?'bg-indigo-50 border-indigo-300 text-indigo-800':'bg-white border-slate-200'}"><input type="checkbox" data-teacher-id="${t.id}" value="${sub}" ${checked?'checked':''} class="teacher-sub-checkbox rounded"/><span>${sub}</span></label>`;}).join('')}</div>
+        </div>`;}).join('')}</div>
+      </div></div>`;
+  }
+
+  if(state.activeTab==='approvals'){
+    return kpi+`<div class="bg-white rounded-2xl p-6 shadow-sm border animate-fade-in">
+      <h3 class="font-extrabold mb-4">பாட ஒப்புதல்</h3>
+      ${pending.length===0?'<div class="p-10 text-center text-slate-500 bg-slate-50 rounded-2xl border border-dashed">காத்திருப்பவை இல்லை 🎉</div>':`<div class="divide-y border rounded-2xl overflow-hidden">${pending.map(en=>{const st=state.students.find(s=>s.id===en.studentId);if(!st)return'';return `<div class="p-4 flex flex-col sm:flex-row justify-between gap-4 hover:bg-slate-50"><div><div class="font-bold">${st.name} <span class="text-xs text-slate-500">(${st.username})</span></div><div class="text-xs text-slate-600 mt-0.5">Batch: <strong>${en.batch}</strong> • பாடம்: <strong class="text-indigo-700">${en.subject}</strong></div></div>
+      <div class="flex gap-2"><button onclick="approveEnrollment('${en.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">✓ அப்ரூவ்</button>
+      <button onclick="rejectEnrollment('${en.id}')" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">✕ நிராகரி</button></div></div>`;}).join('')}</div>`}
+    </div>`;
+  }
+
+  if(state.activeTab==='students'){
+    const list=state.adminBatchFilter==='அனைத்தும்'?activeStudents:activeStudents.filter(s=>s.batch===state.adminBatchFilter);
+    return kpi+`<div class="space-y-6 animate-fade-in">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border">
+        <h3 class="font-extrabold mb-4">புதிய மாணவர்</h3>
+        <form onsubmit="addNewStudent(event)" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <input id="st-name" type="text" required placeholder="பெயர்" class="px-3.5 py-2.5 rounded-xl border text-sm"/>
+          <input id="st-user" type="text" required placeholder="யூசர் நேம்" class="px-3.5 py-2.5 rounded-xl border text-sm"/>
+          <select id="st-batch" required class="px-3.5 py-2.5 rounded-xl border text-sm">${activeBatches.length===0?'<option value="">Batch தேவை</option>':activeBatches.map(b=>`<option value="${b.name}">${b.name}</option>`).join('')}</select>
+          <input id="st-amount" type="number" required value="3500" class="px-3.5 py-2.5 rounded-xl border text-sm"/>
+          <button type="submit" class="px-4 py-2.5 bg-indigo-600 text-white font-bold rounded-xl text-sm">+ சேர்</button>
+        </form>
+        <p class="text-xs text-slate-500 mt-2">Default password: <code class="bg-slate-100 px-1 rounded">123456</code></p>
+      </div>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border">
+        <div class="flex flex-wrap justify-between gap-3 mb-4">
+          <h3 class="font-extrabold">மாணவர்கள் (${formatTamilMonth(cmk)})</h3>
+          <select onchange="state.adminBatchFilter=this.value;renderDashboard()" class="px-3.5 py-2 rounded-xl border text-sm font-semibold">
+            <option value="அனைத்தும்">அனைத்தும்</option>
+            ${state.batches.map(b=>`<option value="${b.name}" ${state.adminBatchFilter===b.name?'selected':''}>${b.name}</option>`).join('')}
+          </select>
+        </div>
+        <table class="w-full text-sm"><thead><tr class="border-b text-xs text-slate-500 bg-slate-50"><th class="py-3 px-3">பெயர்</th><th class="py-3 px-3">வகை</th><th class="py-3 px-3">தொகை</th><th class="py-3 px-3">நிலை</th><th class="py-3 px-3 text-right">செயல்</th></tr></thead>
+        <tbody class="divide-y">${list.length===0?'<tr><td colspan="5" class="py-8 text-center text-slate-500">இல்லை</td></tr>':list.map(s=>{const rec=getStudentPaymentForMonth(s,cmk);return `<tr>
+          <td class="py-3 px-3"><div class="font-bold">${s.name}</div><div class="text-xs text-slate-500">${s.username} • ${s.batch}</div></td>
+          <td class="py-3 px-3"><select id="fee-type-${s.id}" class="px-2.5 py-1.5 rounded-lg border text-xs"><option value="முழு கட்டணம்" ${s.feeType==='முழு கட்டணம்'?'selected':''}>முழு</option><option value="பகுதி கட்டணம்" ${s.feeType==='பகுதி கட்டணம்'?'selected':''}>பகுதி</option><option value="விலக்கு" ${s.feeType==='விலக்கு'?'selected':''}>விலக்கு</option></select></td>
+          <td class="py-3 px-3"><input id="fee-amt-${s.id}" type="number" value="${rec.amount}" class="w-24 px-2.5 py-1.5 rounded-lg border text-xs"/></td>
+          <td class="py-3 px-3"><select id="fee-status-${s.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${getFeeStatusBadge(rec.status)}"><option value="செலுத்தப்பட்டது" ${rec.status==='செலுத்தப்பட்டது'?'selected':''}>செலுத்தப்பட்டது</option><option value="பகுதி" ${rec.status==='பகுதி'?'selected':''}>பகுதி</option><option value="நிலுவை" ${rec.status==='நிலுவை'?'selected':''}>நிலுவை</option><option value="விலக்கு" ${rec.status==='விலக்கு'?'selected':''}>விலக்கு</option></select></td>
+          <td class="py-3 px-3 text-right space-x-1"><button onclick="saveStudentFee('${s.id}','${cmk}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">சேமி</button>
+          <button onclick="confirmArchiveStudent('${s.id}','${(s.name||'').replace(/'/g,"\\\\'")}')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">நீக்கு</button></td>
+        </tr>`;}).join('')}</tbody></table>
+      </div></div>`;
+  }
+
+  if(state.activeTab==='fees'){
+    const months=getRolling12Months(state.payments);
+    const sm=months.some(m=>m.value===state.adminFeeMonthFilter)?state.adminFeeMonthFilter:toMonthKey(new Date());
+    state.adminFeeMonthFilter=sm;
+    const filtered=state.adminFeeBatchFilter==='அனைத்தும்'?activeStudents:activeStudents.filter(s=>s.batch===state.adminFeeBatchFilter);
+    const rows=filtered.map(s=>({student:s,rec:getStudentPaymentForMonth(s,sm)}));
+    const collected=rows.filter(r=>r.rec.status==='செலுத்தப்பட்டது'||r.rec.status==='பகுதி').reduce((s,r)=>s+Number(r.rec.amount||0),0);
+    const pendAmt=rows.filter(r=>r.rec.status==='நிலுவை').reduce((s,r)=>s+Number(r.rec.amount||0),0);
+    return kpi+`<div class="bg-white rounded-2xl p-6 shadow-sm border animate-fade-in">
+      <div class="flex flex-wrap justify-between gap-4 mb-6">
+        <div><h3 class="font-extrabold">12-மாத கட்டண அறிக்கை</h3><p class="text-xs text-slate-500">Firebase Live</p></div>
+        <div class="flex flex-wrap gap-2">
+          <select onchange="state.adminFeeMonthFilter=this.value;renderDashboard()" class="px-3 py-2 rounded-xl border text-xs font-bold">${months.map(m=>`<option value="${m.value}" ${sm===m.value?'selected':''}>${m.label}${m.isCurrent?' (நடப்பு)':''}</option>`).join('')}</select>
+          <select onchange="state.adminFeeBatchFilter=this.value;renderDashboard()" class="px-3 py-2 rounded-xl border text-xs font-bold"><option value="அனைத்தும்">அனைத்தும்</option>${state.batches.map(b=>`<option value="${b.name}" ${state.adminFeeBatchFilter===b.name?'selected':''}>${b.name}</option>`).join('')}</select>
+          <button onclick="printMonthlyFeeReport()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">🖨️ Print</button>
+        </div>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-xs font-bold text-emerald-700">வசூல்</div><div class="text-xl font-extrabold text-emerald-900">ரூ. ${collected.toLocaleString()}</div></div>
+        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-xs font-bold text-rose-700">நிலுவை</div><div class="text-xl font-extrabold text-rose-900">ரூ. ${pendAmt.toLocaleString()}</div></div>
+        <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200"><div class="text-xs font-bold text-indigo-700">முழு செலுத்தியோர்</div><div class="text-xl font-extrabold">${rows.filter(r=>r.rec.status==='செலுத்தப்பட்டது').length}</div></div>
+        <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200"><div class="text-xs font-bold text-sky-700">விலக்கு</div><div class="text-xl font-extrabold">${rows.filter(r=>r.rec.status==='விலக்கு').length}</div></div>
+      </div>
+      <table class="w-full text-sm"><thead><tr class="border-b text-xs text-slate-500 bg-slate-50"><th class="py-3 px-4">#</th><th class="py-3 px-4">மாணவர்</th><th class="py-3 px-4">Batch</th><th class="py-3 px-4">வகை</th><th class="py-3 px-4">தொகை</th><th class="py-3 px-4">நிலை</th><th class="py-3 px-4 text-right">பதிவு</th></tr></thead>
+      <tbody class="divide-y">${rows.length===0?'<tr><td colspan="7" class="py-8 text-center text-slate-500">இல்லை</td></tr>':rows.map(({student:s,rec},i)=>`<tr>
+        <td class="py-3 px-4 text-slate-500">${i+1}</td><td class="py-3 px-4 font-bold">${s.name}</td><td class="py-3 px-4">${s.batch}</td><td class="py-3 px-4">${rec.feeType}</td>
+        <td class="py-3 px-4 font-extrabold">ரூ. ${Number(rec.amount).toLocaleString()}</td>
+        <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${getFeeStatusBadge(rec.status)}">${rec.status}</span></td>
+        <td class="py-3 px-4 text-right">${rec.status==='செலுத்தப்பட்டது'||rec.status==='விலக்கு'?`<span class="text-xs text-slate-400 font-mono">${rec.receiptNo||'—'}</span>`:`<button onclick="recordMonthlyPayment('${s.id}','${sm}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">✓ குறி</button>`}</td>
+      </tr>`).join('')}</tbody></table>
+    </div>`;
+  }
+
+  return kpi+`<div class="grid lg:grid-cols-3 gap-6 animate-fade-in">
+    <div class="bg-white rounded-2xl p-6 shadow-sm border h-fit">
+      <h3 class="font-extrabold mb-4">புதிய அறிவித்தல்</h3>
+      <form onsubmit="postAnnouncement(event)" class="space-y-3">
+        <select id="an-target" class="w-full px-3.5 py-2.5 rounded-xl border text-sm"><option value="அனைத்தும்">அனைத்தும்</option>${activeBatches.map(b=>`<option value="${b.name}">${b.name}</option>`).join('')}${state.subjects.map(s=>`<option value="${s}">${s}</option>`).join('')}</select>
+        <input id="an-title" type="text" required placeholder="தலைப்பு" class="w-full px-3.5 py-2.5 rounded-xl border text-sm"/>
+        <textarea id="an-body" rows="3" required placeholder="செய்தி" class="w-full px-3.5 py-2.5 rounded-xl border text-sm"></textarea>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white font-bold rounded-xl text-sm">📢 வெளியிடு</button>
+      </form>
+    </div>
+    <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border">
+      <h3 class="font-extrabold mb-4">அறிவித்தல்கள்</h3>
+      <div class="space-y-3">${state.announcements.length===0?'<p class="text-sm text-slate-500">இல்லை</p>':state.announcements.map(a=>`<div class="p-4 rounded-2xl bg-slate-50 border flex justify-between gap-4">
+        <div><div class="flex items-center gap-2 mb-1"><h4 class="font-bold text-sm">${a.title}</h4><span class="text-[11px] bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full font-bold">${a.target}</span></div>
+        <p class="text-sm text-slate-700">${a.body}</p><div class="text-xs text-slate-500 mt-1">${a.date||''}</div></div>
+        <button onclick="deleteAnnouncement('${a.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 shrink-0">நீக்கு</button>
+      </div>`).join('')}</div>
+    </div></div>`;
+}
+
+async function createBatch(e){ e.preventDefault(); const year=Number(document.getElementById('batch-year').value); const name=document.getElementById('batch-name').value.trim(); if(state.batches.some(b=>b.name.toLowerCase()===name.toLowerCase())){showToast('Batch ஏற்கனவே உள்ளது','⚠️');return;} showLoading(); try{ await addDoc(collection(db,'batches'),{name,year,status:'active',createdAt:serverTimestamp()}); await loadAllData(); showToast(name+' உருவாக்கப்பட்டது!'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.createBatch=createBatch;
+async function toggleBatchStatus(id){ const b=state.batches.find(x=>x.id===id); if(!b)return; showLoading(); try{ await updateDoc(doc(db,'batches',id),{status:b.status==='active'?'archived':'active'}); await loadAllData(); showToast('நிலை மாற்றப்பட்டது'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.toggleBatchStatus=toggleBatchStatus;
+function confirmDeleteBatch(id){ const batch=state.batches.find(b=>b.id===id); if(!batch)return; openConfirmModal('Batch நீக்குதல்','"'+batch.name+'" நீக்கவா?',async()=>{ showLoading(); try{ await deleteDoc(doc(db,'batches',id)); await loadAllData(); showToast(batch.name+' நீக்கப்பட்டது','🗑️'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }); }
+window.confirmDeleteBatch=confirmDeleteBatch;
+async function createSubject(e){ e.preventDefault(); const name=document.getElementById('new-subject-name').value.trim(); if(!name)return; if(state.subjects.some(s=>s.toLowerCase()===name.toLowerCase())){showToast('பாடம் ஏற்கனவே உள்ளது','⚠️');return;} showLoading(); try{ await addDoc(collection(db,'subjects'),{name,createdAt:serverTimestamp()}); await loadAllData(); showToast(name+' உருவாக்கப்பட்டது!'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.createSubject=createSubject;
+function confirmDeleteSubject(enc){ const name=decodeURIComponent(enc); openConfirmModal('பாடம் நீக்குதல்','"'+name+'" நீக்கவா?',async()=>{ showLoading(); try{ const snap=await getDocs(query(collection(db,'subjects'),where('name','==',name))); for(const d of snap.docs) await deleteDoc(d.ref); for(const t of state.teachers){ if((t.subjects||[]).includes(name)) await updateDoc(doc(db,'users',t.id),{subjects:t.subjects.filter(s=>s!==name)}); } await loadAllData(); showToast(name+' நீக்கப்பட்டது','🗑️'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }); }
+window.confirmDeleteSubject=confirmDeleteSubject;
+async function changeUserRole(userId){
+  const sel=document.getElementById('role-select-'+userId);
+  if(!sel) return;
+  await changeUserRoleTo(userId, sel.value);
+}
+window.changeUserRole=changeUserRole;
+
+async function changeUserRoleTo(userId, newRole){
+  if(!['student','teacher','admin'].includes(newRole)){ showToast('தவறான பங்கு','⚠️'); return; }
+  const user=(state.allUsers||[]).find(u=>u.id===userId);
+  if(!user) return;
+  if(user.role===newRole){ showToast('ஏற்கனவே இந்தப் பங்கு உள்ளது'); return; }
+  if(user.role==='admin' && newRole!=='admin'){
+    const adminCount=(state.allUsers||[]).filter(u=>u.role==='admin').length;
+    if(adminCount<=1){ showToast('கடைசி Admin-ஐ மாற்ற முடியாது','⚠️'); return; }
+  }
+  showLoading('பங்கு மாற்றுகிறது...');
+  try{
+    const patch={ role: newRole };
+    if(newRole==='teacher'){
+      patch.subjects = Array.isArray(user.subjects) ? user.subjects : [];
+    }
+    if(newRole==='student'){
+      patch.subjects = [];
+      if(!user.batch) patch.batch = '';
+      if(user.feeType==null) patch.feeType = 'முழு கட்டணம்';
+      if(user.feeAmount==null) patch.feeAmount = 0;
+      patch.archived = false;
+    }
+    await updateDoc(doc(db,'users',userId), patch);
+    if(state.currentUser && state.currentUser.id===userId){
+      state.currentUser.role = newRole;
+      if(newRole==='admin') state.activeTab='batches';
+      else if(newRole==='teacher') state.activeTab='attendance';
+      else state.activeTab='subjects';
+    }
+    await loadAllData();
+    showToast((user.name||user.username)+' → '+newRole);
+    renderDashboard();
+  }catch(err){ showToast(err.message,'⚠️'); }
+  finally{ hideLoading(); }
+}
+window.changeUserRoleTo=changeUserRoleTo;
+async function saveTeacherSubjects(tid){ const checked=Array.from(document.querySelectorAll('.teacher-sub-checkbox[data-teacher-id="'+tid+'"]:checked')).map(cb=>cb.value); showLoading(); try{ await updateDoc(doc(db,'users',tid),{subjects:checked}); await loadAllData(); if(state.currentUser?.id===tid) state.currentUser.subjects=checked; showToast('பாடங்கள் ஒதுக்கப்பட்டன!'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.saveTeacherSubjects=saveTeacherSubjects;
+function confirmDeleteTeacher(tid,name){ openConfirmModal('ஆசிரியர் நீக்குதல்','"'+name+'" நீக்கவா? (Auth கணக்கு Console-ல் தனியாக நீக்கவும்)',async()=>{ showLoading(); try{ await deleteDoc(doc(db,'users',tid)); await loadAllData(); showToast(name+' நீக்கப்பட்டார்','🗑️'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }); }
+window.confirmDeleteTeacher=confirmDeleteTeacher;
+async function approveEnrollment(id){ showLoading(); try{ await updateDoc(doc(db,'enrollments',id),{status:'approved'}); await loadAllData(); showToast('அப்ரூவ் செய்யப்பட்டது!'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.approveEnrollment=approveEnrollment;
+async function rejectEnrollment(id){ showLoading(); try{ await deleteDoc(doc(db,'enrollments',id)); await loadAllData(); showToast('நிராகரிக்கப்பட்டது','✕'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.rejectEnrollment=rejectEnrollment;
+async function addNewStudent(e){ e.preventDefault(); const name=document.getElementById('st-name').value.trim(); const username=document.getElementById('st-user').value.trim().toLowerCase(); const batch=document.getElementById('st-batch').value; const feeAmount=Number(document.getElementById('st-amount').value)||0; if(!batch){showToast('Batch தேவை','⚠️');return;} showLoading('மாணவர் உருவாக்குகிறது...'); try{ const cred=await createUserWithEmailAndPassword(secondaryAuth,toEmail(username),'123456'); await setDoc(doc(db,'users',cred.user.uid),{username,name,role:'student',email:toEmail(username),batch,feeType:feeAmount===0?'விலக்கு':'முழு கட்டணம்',feeAmount,archived:false,createdAt:serverTimestamp()}); await signOut(secondaryAuth); await loadAllData(); showToast(name+' சேர்க்கப்பட்டார்! Pass: 123456'); renderDashboard(); }catch(err){showToast(err.code==='auth/email-already-in-use'?'யூசர் நேம் உள்ளது':err.message,'⚠️');} finally{hideLoading();} }
+window.addNewStudent=addNewStudent;
+async function saveStudentFee(sid,monthKey){ const st=state.students.find(s=>s.id===sid); if(!st)return; const feeType=document.getElementById('fee-type-'+sid).value; const amount=feeType==='விலக்கு'?0:(Number(document.getElementById('fee-amt-'+sid).value)||0); const status=feeType==='விலக்கு'?'விலக்கு':document.getElementById('fee-status-'+sid).value; showLoading(); try{ await updateDoc(doc(db,'users',sid),{feeType,feeAmount:amount}); const existing=state.payments.find(p=>p.studentId===sid&&p.month===monthKey); const receiptNo=(status==='செலுத்தப்பட்டது'||status==='விலக்கு')?(existing?.receiptNo||('RCP-'+Math.floor(1000+Math.random()*9000))):''; const paidDate=(status==='செலுத்தப்பட்டது'||status==='விலக்கு')?(existing?.paidDate||new Date().toISOString().split('T')[0]):''; if(existing) await updateDoc(doc(db,'payments',existing.id),{feeType,amount,status,receiptNo,paidDate}); else await addDoc(collection(db,'payments'),{studentId:sid,month:monthKey,feeType,amount,status,receiptNo,paidDate,createdAt:serverTimestamp()}); await loadAllData(); showToast(st.name+' கட்டணம் புதுப்பிக்கப்பட்டது'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.saveStudentFee=saveStudentFee;
+async function recordMonthlyPayment(sid,monthKey){ const st=state.students.find(s=>s.id===sid); if(!st)return; const today=new Date().toISOString().split('T')[0]; showLoading(); try{ const existing=state.payments.find(p=>p.studentId===sid&&p.month===monthKey); if(existing) await updateDoc(doc(db,'payments',existing.id),{status:'செலுத்தப்பட்டது',receiptNo:existing.receiptNo||('RCP-'+Math.floor(1000+Math.random()*9000)),paidDate:today}); else await addDoc(collection(db,'payments'),{studentId:sid,month:monthKey,feeType:st.feeType,amount:Number(st.feeAmount||0),status:'செலுத்தப்பட்டது',receiptNo:'RCP-'+Math.floor(1000+Math.random()*9000),paidDate:today,createdAt:serverTimestamp()}); await loadAllData(); showToast(st.name+' கட்டணம் பதியப்பட்டது!'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.recordMonthlyPayment=recordMonthlyPayment;
+function confirmArchiveStudent(sid,name){ openConfirmModal('மாணவர் நீக்குதல்','"'+name+'" archive செய்யவா?',async()=>{ showLoading(); try{ await updateDoc(doc(db,'users',sid),{archived:true}); await loadAllData(); showToast(name+' நீக்கப்பட்டார்','🗑️'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }); }
+window.confirmArchiveStudent=confirmArchiveStudent;
+function printMonthlyFeeReport(){ const monthKey=state.adminFeeMonthFilter||toMonthKey(new Date()); const filtered=state.adminFeeBatchFilter==='அனைத்தும்'?getActiveStudents():getActiveStudents().filter(s=>s.batch===state.adminFeeBatchFilter); const rows=filtered.map(s=>({student:s,rec:getStudentPaymentForMonth(s,monthKey)})); const collected=rows.filter(r=>r.rec.status==='செலுத்தப்பட்டது'||r.rec.status==='பகுதி').reduce((s,r)=>s+Number(r.rec.amount||0),0); const pend=rows.filter(r=>r.rec.status==='நிலுவை').reduce((s,r)=>s+Number(r.rec.amount||0),0); printHTML(`<div style="text-align:center;margin-bottom:20px"><h1 style="font-size:20px;font-weight:bold">கட்டண அறிக்கை</h1><p>${formatTamilMonth(monthKey)} | ${state.adminFeeBatchFilter}</p><p>வசூல்: ரூ. ${collected.toLocaleString()} | நிலுவை: ரூ. ${pend.toLocaleString()}</p></div><table><thead><tr><th>#</th><th>பெயர்</th><th>Batch</th><th>வகை</th><th>ரசீது</th><th>தொகை</th><th>நிலை</th></tr></thead><tbody>${rows.map(({student:s,rec},i)=>`<tr><td>${i+1}</td><td>${s.name}</td><td>${s.batch}</td><td>${rec.feeType}</td><td>${rec.receiptNo||'—'}</td><td>ரூ. ${Number(rec.amount).toLocaleString()}</td><td>${rec.status}</td></tr>`).join('')}</tbody></table>`); }
+window.printMonthlyFeeReport=printMonthlyFeeReport;
+async function postAnnouncement(e){ e.preventDefault(); showLoading(); try{ await addDoc(collection(db,'announcements'),{target:document.getElementById('an-target').value,title:document.getElementById('an-title').value.trim(),body:document.getElementById('an-body').value.trim(),date:new Date().toISOString().split('T')[0],createdAt:serverTimestamp()}); await loadAllData(); showToast('அறிவித்தல் வெளியிடப்பட்டது!'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.postAnnouncement=postAnnouncement;
+async function deleteAnnouncement(id){ showLoading(); try{ await deleteDoc(doc(db,'announcements',id)); await loadAllData(); showToast('நீக்கப்பட்டது'); renderDashboard(); }catch(err){showToast(err.message,'⚠️');} finally{hideLoading();} }
+window.deleteAnnouncement=deleteAnnouncement;
+
+document.getElementById('login-sys-date').textContent=formatSystemDateBadge();
+</script>
+</body>
+</html>
